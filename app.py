@@ -2,9 +2,16 @@ import os
 from flask import Flask, jsonify
 
 app = Flask(__name__)
-
-# Token ၆ ခုကို အလှည့်ကျ ပြောင်းပေးမည့် Index
 current_index = 0
+
+def load_all_tokens():
+    tokens = []
+    # HF_TOKEN_1 မှ HF_TOKEN_20 အထိ ရှိသမျှ Key များကို အလိုအလျောက် ရှာယူမည်
+    for i in range(1, 21):
+        val = os.environ.get(f"HF_TOKEN_{i}", "").strip()
+        if val:
+            tokens.append(val)
+    return tokens
 
 @app.route("/", methods=["GET"])
 def home():
@@ -13,14 +20,11 @@ def home():
 @app.route("/get-token", methods=["GET"])
 def get_token():
     global current_index
-    # Render Environment ထဲက HF_TOKENS ကို ဆွဲယူမည်
-    raw_tokens = os.environ.get("HF_TOKENS", "")
-    tokens = [t.strip() for t in raw_tokens.split(",") if t.strip()]
+    tokens = load_all_tokens()
     
     if not tokens:
         return jsonify({"error": "No tokens configured"}), 500
     
-    # လက်ရှိအလှည့်ကျ Token ကို ရွေးမည်
     selected_token = tokens[current_index % len(tokens)]
     current_index += 1
     
@@ -31,9 +35,7 @@ def get_token():
 
 @app.route("/all-tokens", methods=["GET"])
 def get_all_tokens():
-    # App ထဲမှာ Token ၆ ခုလုံးကို တစ်ခါတည်း ယူသုံးချင်ရင် ဒီ Link ကို ခေါ်ပါ
-    raw_tokens = os.environ.get("HF_TOKENS", "")
-    tokens = [t.strip() for t in raw_tokens.split(",") if t.strip()]
+    tokens = load_all_tokens()
     return jsonify({"tokens": tokens})
 
 if __name__ == "__main__":
